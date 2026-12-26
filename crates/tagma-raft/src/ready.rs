@@ -33,8 +33,8 @@ impl Ready {
 
     pub fn empty(&self) -> bool {
         !self.needs_persist()
-            || self.messages.is_empty()
-            || self.committed.is_empty()
-            || self.reads.is_empty()
+            && self.messages.is_empty()
+            && self.committed.is_empty()
+            && self.reads.is_empty()
     }
 }
