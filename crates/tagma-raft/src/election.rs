@@ -12,6 +12,12 @@ impl Raft {
         let granted = msg.term > self.log.last_term()
             || (msg.term == self.log.last_term() && msg.last_log_index >= self.log.last_index());
 
+        if granted {
+            self.become_follower(msg.term, None);
+            self.hard_state.voted_for = Some(from);
+            self.election_elapsed = 0;
+        }
+
         Self::send(
             &mut self.ready,
             self.config.id,
@@ -86,9 +92,9 @@ impl Raft {
         self.heartbeat_elapsed = 0;
 
         let voted_for = if term > self.hard_state.term {
-            self.hard_state.voted_for
-        } else {
             None
+        } else {
+            self.hard_state.voted_for
         };
 
         self.role = Role::Follower { leader };

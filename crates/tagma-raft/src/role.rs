@@ -18,4 +18,5 @@ pub(crate) enum Role {
 pub struct Progress {
     pub(crate) next_index: LogIndex,
     pub(crate) match_index: LogIndex,
+    pub(crate) recent_active: bool,
 }

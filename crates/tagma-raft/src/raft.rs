@@ -51,6 +51,13 @@ impl Raft {
                     self.heartbeat_elapsed = 0;
                     self.send_heartbeats();
                 }
+
+                self.election_elapsed += 1;
+                if self.election_elapsed >= self.election_timeout {
+                    self.election_elapsed = 0;
+                    self.check_quorum();
+                    self.reset_election_timer();
+                }
             }
             Role::Follower { .. } | Role::Candidate { .. } => {
                 self.election_elapsed += 1;
@@ -172,5 +179,25 @@ impl Raft {
             entries: Vec::new(),
             leader_commit: self.commit_index,
         }));
+    }
+    fn check_quorum(&mut self) {
+        let Role::Leader { progress } = &mut self.role else {
+            return;
+        };
+
+        let mut active = 1; // self
+        for (id, peer) in progress.iter_mut() {
+            if *id == self.config.id {
+                continue;
+            }
+            if peer.recent_active {
+                active += 1;
+            }
+            peer.recent_active = false;
+        }
+
+        if active < self.quorum() {
+            self.become_follower(self.hard_state.term, None);
+        }
     }
 }
