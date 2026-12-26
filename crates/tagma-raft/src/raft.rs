@@ -172,14 +172,51 @@ impl Raft {
 
     pub(crate) fn send_heartbeats(&mut self) {
         debug_assert!(matches!(self.role, Role::Leader { .. }));
-        self.send_all(Message::AppendEntries(AppendEntries {
-            term: self.hard_state.term,
-            prev_log_index: self.log.last_index(),
-            prev_log_term: self.log.last_term(),
-            entries: Vec::new(),
-            leader_commit: self.commit_index,
-        }));
+
+        let Role::Leader { progress } = &self.role else {
+            return;
+        };
+
+        let id = self.config.id;
+        let term = self.hard_state.term;
+        let leader_commit = self.commit_index;
+        let mut heartbeats = Vec::new();
+
+        for &voter in &self.config.voters {
+            if voter == id {
+                // avoid sending a message to ourself
+                continue;
+            }
+
+            let Some(follower_progress) = progress.get(&voter) else {
+                continue;
+            };
+
+            let prev_log_index = follower_progress.next_index - 1;
+            let prev_log_term = self
+                .log
+                .term_at(prev_log_index)
+                .expect("prev_log_index missing from log when trying to send heartbeat");
+
+            heartbeats.push((voter, prev_log_index, prev_log_term));
+        }
+
+        for (voter, prev_log_index, prev_log_term) in heartbeats {
+            Self::send(
+                &mut self.ready,
+                id,
+                voter,
+                Message::AppendEntries(AppendEntries {
+                    term,
+                    prev_log_index,
+                    prev_log_term,
+                    entries: Vec::new(),
+                    leader_commit,
+                }),
+            );
+        }
     }
+
     fn check_quorum(&mut self) {
         let Role::Leader { progress } = &mut self.role else {
             return;
