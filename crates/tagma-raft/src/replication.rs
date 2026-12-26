@@ -93,6 +93,8 @@ impl Raft {
             return;
         };
 
+        follower_progress.recent_active = true;
+
         if msg.success {
             if msg.last_index > follower_progress.next_index {
                 follower_progress.match_index = msg.last_index;
