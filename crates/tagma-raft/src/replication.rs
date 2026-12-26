@@ -161,12 +161,22 @@ impl Raft {
 
     /// Checks if there is quorum to advance the commit index, if so advance it.
     pub fn maybe_advance_commit(&mut self) {
-        let Role::Leader { progress } = &mut self.role else {
+        let Role::Leader { progress } = &self.role else {
             unreachable!("Trying to advance commit but is not leader");
         };
 
-        let mut match_indexes: Vec<LogIndex> = progress.values().map(|p| p.match_index).collect();
-        match_indexes.push(self.log.last_index());
+        let id = self.config.id;
+        let last_index = self.log.last_index();
+        let mut match_indexes: Vec<LogIndex> = progress
+            .iter()
+            .map(|(&voter, progress)| {
+                if voter == id {
+                    last_index
+                } else {
+                    progress.match_index
+                }
+            })
+            .collect();
 
         let target_index = match_indexes.len() - self.quorum();
         let (_, &mut candidate_commit, _) = match_indexes.select_nth_unstable(target_index);
