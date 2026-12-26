@@ -31,6 +31,8 @@ impl Raft {
 
         if msg.term > self.hard_state.term || matches!(self.role, Role::Candidate { .. }) {
             self.become_follower(msg.term, Some(from));
+        } else if let Role::Follower { leader } = &mut self.role {
+            *leader = Some(from);
         }
         assert!(matches!(self.role, Role::Follower { .. }));
 
