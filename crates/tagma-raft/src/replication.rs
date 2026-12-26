@@ -57,8 +57,7 @@ impl Raft {
             return;
         }
 
-        // TODO, cannot do this
-        self.log.append(&msg.entries);
+        self.append_local(&msg.entries);
 
         let last_new_index = msg.prev_log_index + msg.entries.len() as u64;
         if msg.leader_commit > self.commit_index {
