@@ -111,6 +111,7 @@ impl Raft {
                 Progress {
                     next_index: last_index + 1,
                     match_index: if is_self { last_index } else { 0 },
+                    recent_active: false,
                 },
             );
         }
