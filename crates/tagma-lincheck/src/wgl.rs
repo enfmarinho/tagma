@@ -3,7 +3,7 @@ use crate::model::Model;
 
 pub enum Verdict<K> {
     Linearisable,
-    Violation { key: K, ops: Vec<usize> },
+    Violation { key: K, operations: Vec<usize> },
     Unknown, // Search exceeded its budget
 }
 
