@@ -3,6 +3,7 @@ pub struct Operation<I, O> {
     pub input: I,
     pub output: Option<O>,
     pub call: u64,
+    pub ret: Option<u64>, // short for return
 }
 
 pub struct History<I, O> {
